@@ -24,6 +24,7 @@ namespace SetSett.Services;
 internal static class SetterHost
 {
     private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan TimeZonePollInterval = TimeSpan.FromMinutes(1);
 
     // Cheap sensors the editor runs while open, so its pickers and live status have data.
     private const Sensors EditorSensors = Sensors.Network | Sensors.Power | Sensors.Devices;
@@ -45,6 +46,7 @@ internal static class SetterHost
     private static bool _watchingResume;
     private static bool _savePending;
     private static int _evaluationQueued;
+    private static string? _timeZoneId;
 
     /// <summary>Raised on the UI thread whenever setters, their state, or the sensors change.</summary>
     public static event Action? Changed;
@@ -357,7 +359,23 @@ internal static class SetterHost
         Changed?.Invoke();
     }
 
-    private static SensorSnapshot BuildSnapshot() => new(DateTime.UtcNow)
+    // TimeZoneInfo.Local is cached for the life of the process, and this one lives for weeks: after a
+    // zone change (travel, DST, automatic zone) every clock condition would read the old zone's hour.
+    private static SensorSnapshot BuildSnapshot()
+    {
+        TimeZoneInfo.ClearCachedData();
+        SensorSnapshot snapshot = CreateSnapshot();
+        string timeZoneId = snapshot.TimeZone.Id;
+        if (timeZoneId != _timeZoneId)
+        {
+            Log.Info("Host", $"Local time zone is now {timeZoneId} (UTC{snapshot.TimeZone.GetUtcOffset(snapshot.UtcNow):+hh\\:mm;-hh\\:mm;+00\\:00})");
+            _timeZoneId = timeZoneId;
+        }
+
+        return snapshot;
+    }
+
+    private static SensorSnapshot CreateSnapshot() => new(DateTime.UtcNow)
     {
         Networks = _network?.Networks,
         Devices = _devices?.Devices?.Select(d => d.Name).ToList(),
@@ -468,6 +486,11 @@ internal static class SetterHost
         // A second past the boundary, so the evaluation lands on the far side of it.
         TimeSpan interval = wake - DateTime.UtcNow + TimeSpan.FromSeconds(1);
         _clockTimer.Interval = interval < TimeSpan.FromSeconds(1) ? TimeSpan.FromSeconds(1) : interval;
+        if (_clockTimer.Interval > TimeZonePollInterval)
+        {
+            _clockTimer.Interval = TimeZonePollInterval;
+        }
+
         Log.Debug("Host", $"Next clock wake in {_clockTimer.Interval}");
         _clockTimer.Start();
     }

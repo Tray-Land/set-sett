@@ -116,6 +116,8 @@ internal static class DiagnosticsService
         try
         {
             SensorSnapshot snap = SetterHost.Snapshot;
+            AppendTimeZoneState(sb, snap);
+            sb.AppendLine();
             sb.AppendLine("== Sensors (only those a setter needs are running) ==");
             sb.AppendLine($"    power      {(snap.Power is { } p ? $"{(p.PluggedIn ? "plugged in" : "on battery")}, {p.BatteryPercent}%" : "off")}");
             sb.AppendLine($"    networks   {snap.Networks?.Count.ToString() ?? "off"}");
@@ -158,6 +160,7 @@ internal static class DiagnosticsService
             sb.AppendLine($"Claims on {run.Claims.Count} setting(s): {string.Join(", ", run.Claims.Select(p => $"{p.Key}x{p.Value.Count}"))}");
 
             SensorSnapshot snap = SetterHost.Snapshot;
+            AppendTimeZoneState(sb, snap);
             sb.AppendLine($"Sensors: networks={snap.Networks?.Count.ToString() ?? "off"}, devices={snap.Devices?.Count.ToString() ?? "off"}, " +
                 $"power={(snap.Power is { } p ? $"{(p.PluggedIn ? "plugged in" : "battery")} {p.BatteryPercent}%" : "off")}, " +
                 $"processes={snap.Processes?.Count.ToString() ?? "off"}, cpu={(snap.Cpu is null ? "off" : "on")}, " +
@@ -178,5 +181,22 @@ internal static class DiagnosticsService
         sb.AppendLine("----- Recent log -----");
         sb.Append(Log.ReadRecent());
         return sb.ToString();
+    }
+
+    private static void AppendTimeZoneState(StringBuilder sb, SensorSnapshot snap)
+    {
+        TimeZoneInfo appTimeZone = snap.TimeZone;
+        TimeSpan appOffset = appTimeZone.GetUtcOffset(snap.UtcNow);
+        sb.AppendLine("== Time zone ==");
+        sb.AppendLine($"    Set Sett snapshot  {appTimeZone.Id} (UTC{appOffset:+hh\\:mm;-hh\\:mm;+00\\:00})");
+        sb.AppendLine($"    snapshot UTC       {snap.UtcNow:yyyy-MM-dd HH:mm:ss}Z");
+        sb.AppendLine($"    snapshot local     {snap.LocalTime:yyyy-MM-dd HH:mm:ss}");
+
+        TimeZoneInfo.ClearCachedData();
+        TimeZoneInfo windowsTimeZone = TimeZoneInfo.Local;
+        DateTime utcNow = DateTime.UtcNow;
+        TimeSpan windowsOffset = windowsTimeZone.GetUtcOffset(utcNow);
+        sb.AppendLine($"    Windows now        {windowsTimeZone.Id} (UTC{windowsOffset:+hh\\:mm;-hh\\:mm;+00\\:00})");
+        sb.AppendLine($"    Windows local      {TimeZoneInfo.ConvertTimeFromUtc(utcNow, windowsTimeZone):yyyy-MM-dd HH:mm:ss}");
     }
 }
