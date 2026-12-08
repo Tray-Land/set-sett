@@ -219,6 +219,13 @@ public sealed class TimeRangeFormatTests
         Assert.AreEqual(expected, TimeRangeFormat.FormatDuration(H(hours)));
 
     [TestMethod]
+    [DataRow(0, "+00:00")]
+    [DataRow(5.5, "+05:30")]
+    [DataRow(-6, "-06:00")]
+    public void FormatUtcOffset_IncludesSignAndMinutes(double hours, string expected) =>
+        Assert.AreEqual(expected, TimeRangeFormat.FormatUtcOffset(H(hours)));
+
+    [TestMethod]
     public void FormatRange_CoversPointRangeOvernightAndAllDay()
     {
         Assert.AreEqual("9:00 AM", TimeRangeFormat.FormatRange(new(H(9)), Culture, false));

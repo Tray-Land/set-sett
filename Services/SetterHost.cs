@@ -5,6 +5,7 @@ using SetSett.Engine;
 using SetSett.Model;
 using SetSett.Sensing;
 using SetSett.Settings;
+using SetSett.Text;
 
 namespace SetSett.Services;
 
@@ -368,7 +369,8 @@ internal static class SetterHost
         string timeZoneId = snapshot.TimeZone.Id;
         if (timeZoneId != _timeZoneId)
         {
-            Log.Info("Host", $"Local time zone is now {timeZoneId} (UTC{snapshot.TimeZone.GetUtcOffset(snapshot.UtcNow):+hh\\:mm;-hh\\:mm;+00\\:00})");
+            TimeSpan offset = snapshot.TimeZone.GetUtcOffset(snapshot.UtcNow);
+            Log.Info("Host", $"Local time zone is now {timeZoneId} (UTC{TimeRangeFormat.FormatUtcOffset(offset)})");
             _timeZoneId = timeZoneId;
         }
 

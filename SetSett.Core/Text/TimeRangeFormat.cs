@@ -61,6 +61,13 @@ public static partial class TimeRangeFormat
         return hours == 0 ? $"{minutes}m" : minutes == 0 ? $"{hours}h" : $"{hours}h {minutes}m";
     }
 
+    public static string FormatUtcOffset(TimeSpan offset)
+    {
+        char sign = offset < TimeSpan.Zero ? '-' : '+';
+        TimeSpan magnitude = offset.Duration();
+        return $"{sign}{(int)magnitude.TotalHours:00}:{magnitude.Minutes:00}";
+    }
+
     public static string FormatRange(TimeRangeValue value, CultureInfo culture, bool use24Hour)
     {
         var start = FormatTime(value.Start, culture, use24Hour);

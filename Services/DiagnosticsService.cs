@@ -188,7 +188,7 @@ internal static class DiagnosticsService
         TimeZoneInfo appTimeZone = snap.TimeZone;
         TimeSpan appOffset = appTimeZone.GetUtcOffset(snap.UtcNow);
         sb.AppendLine("== Time zone ==");
-        sb.AppendLine($"    Set Sett snapshot  {appTimeZone.Id} (UTC{appOffset:+hh\\:mm;-hh\\:mm;+00\\:00})");
+        sb.AppendLine($"    Set Sett snapshot  {appTimeZone.Id} (UTC{TimeRangeFormat.FormatUtcOffset(appOffset)})");
         sb.AppendLine($"    snapshot UTC       {snap.UtcNow:yyyy-MM-dd HH:mm:ss}Z");
         sb.AppendLine($"    snapshot local     {snap.LocalTime:yyyy-MM-dd HH:mm:ss}");
 
@@ -196,7 +196,7 @@ internal static class DiagnosticsService
         TimeZoneInfo windowsTimeZone = TimeZoneInfo.Local;
         DateTime utcNow = DateTime.UtcNow;
         TimeSpan windowsOffset = windowsTimeZone.GetUtcOffset(utcNow);
-        sb.AppendLine($"    Windows now        {windowsTimeZone.Id} (UTC{windowsOffset:+hh\\:mm;-hh\\:mm;+00\\:00})");
+        sb.AppendLine($"    Windows now        {windowsTimeZone.Id} (UTC{TimeRangeFormat.FormatUtcOffset(windowsOffset)})");
         sb.AppendLine($"    Windows local      {TimeZoneInfo.ConvertTimeFromUtc(utcNow, windowsTimeZone):yyyy-MM-dd HH:mm:ss}");
     }
 }
